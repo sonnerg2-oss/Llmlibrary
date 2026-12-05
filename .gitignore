@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+data/library.db
+data/covers/*.jpg

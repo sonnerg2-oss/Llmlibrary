@@ -1,0 +1,88 @@
+name: Llmlibrary CI / Ollama Test Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Ollama model name"
+        required: false
+        default: "gemma3:4b"
+        type: string
+
+env:
+  OLLAMA_MODELS: /home/runner/.ollama/models
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Run Zero-Latency Deterministic Unit Tests (0 ms)
+        run: |
+          python3 -m unittest discover -s tests -v
+
+      - name: Restore Ollama Model Cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.OLLAMA_MODELS }}
+          key: ollama-models-${{ runner.os }}-${{ inputs.model || 'gemma3:4b' }}
+
+      - name: Install Ollama & Pull Model
+        env:
+          MODEL_NAME: ${{ inputs.model || 'gemma3:4b' }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true
+
+          mkdir -p "$OLLAMA_MODELS"
+          OLLAMA_MODELS="$OLLAMA_MODELS" ollama serve > /tmp/ollama.log 2>&1 &
+          echo "$!" > /tmp/ollama.pid
+
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:11434/api/tags >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          if ! ollama list | awk '{print $1}' | grep -qx "$MODEL_NAME"; then
+            ollama pull "$MODEL_NAME"
+          else
+            echo "Model loaded from cache: $MODEL_NAME"
+          fi
+
+      - name: Run Integration Tests with Live Ollama
+        run: |
+          python3 -m unittest discover -s tests -v
+
+      - name: Test CLI Cataloger & Export CSV
+        run: |
+          python3 run_catalog_cli.py --barcode 9789750718533 --title "1984" --use-llm
+          python3 run_catalog_cli.py --export-csv kutuphane_katalog_ci.csv
+
+      - name: Upload Catalog CSV Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kutuphane-katalog-csv
+          path: kutuphane_katalog_ci.csv
+
+      - name: Stop Ollama Process
+        if: always()
+        run: |
+          if [ -f /tmp/ollama.pid ]; then
+            kill "$(cat /tmp/ollama.pid)" 2>/dev/null || true
+          fi

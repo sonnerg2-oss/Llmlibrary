@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kütüphane Sidecar — Telefon Kamera &amp; Barkod</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 680px; margin-inline: auto; }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; display: flex; align-items: center; justify-content: space-between; }
+    .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; background: #0ea5e922; color: var(--accent); border: 1px solid #38bdf855; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin: 0 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    input[type="text"], textarea {
+      width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 1rem; margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn-label {
+      flex: 1; min-width: 130px; border: none; border-radius: 8px; padding: 11px 14px;
+      font-size: 0.92rem; font-weight: 600; cursor: pointer; text-align: center; display: inline-block;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-warn { background: var(--warn); color: #1c1917; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    video { width: 100%; border-radius: 10px; background: #000; max-height: 280px; object-fit: cover; display: none; margin-top: 10px; }
+    #previewImg { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; background: #020617; display: none; margin-top: 10px; border: 1px solid var(--border); }
+    .status { font-size: 0.85rem; padding: 9px 12px; border-radius: 8px; margin-top: 10px; display: none; }
+    .status.ok { display: block; background: #14532d66; border: 1px solid var(--ok); color: #bbf7d0; }
+    .status.warn { display: block; background: #78350f66; border: 1px solid var(--warn); color: #fde68a; }
+    .status.err { display: block; background: #7f1d1d66; border: 1px solid var(--err); color: #fecaca; }
+    .book-card { display: flex; gap: 12px; align-items: flex-start; }
+    .book-card img { width: 96px; height: 140px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #020617; flex-shrink: 0; }
+    .book-meta h3 { margin: 0 0 4px; font-size: 1rem; }
+    .pill { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; background: #0f172a; border: 1px solid var(--border); margin: 2px 4px 2px 0; color: var(--accent); }
+    .checks { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 6px 0 12px; flex-wrap: wrap; }
+    .checks label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text); font-weight: 400; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.74rem; overflow-x: auto; color: #cbd5e1; max-height: 220px; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>📚 Kütüphane Sidecar</span>
+    <span id="healthBadge" class="badge">Bağlanıyor...</span>
+  </h1>
+  <p class="sub">Localhost Hibrit Motor • Barkod / ISBN + Telefon Kamerası (JPG)</p>
+
+  <div class="card">
+    <label for="barcodeInput">1. Barkod / ISBN-13 / ISBN-10</label>
+    <input id="barcodeInput" type="text" inputmode="numeric" placeholder="Örn: 9789750718533 veya barkod okutun..." />
+
+    <div class="row">
+      <button id="btnLiveCam" class="btn-secondary" type="button">📷 Canlı Kamera / Barkod</button>
+      <label class="btn-label btn-warn" for="nativeCameraInput">📸 Telefon Kamerası (JPG)</label>
+      <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" style="display:none" />
+    </div>
+
+    <video id="videoEl" playsinline muted></video>
+    <div id="liveActions" class="row" style="display:none; margin-top:8px;">
+      <button id="btnSnapJpg" class="btn-ok" type="button">🖼️ Kapağı JPG Olarak Çek</button>
+      <button id="btnStopCam" class="btn-secondary" type="button">⏹️ Kamerayı Kapat</button>
+    </div>
+
+    <img id="previewImg" alt="Seçilen JPG kapak önizlemesi" />
+    <div id="camHint" class="hint">
+      Not: HTTP (Wi-Fi yerel IP) üzerinden bağlandıysanız <strong>Telefon Kamerası (JPG)</strong> butonu SSL sertifikası gerekmeden doğrudan telefon kamerasını açar ve görseli otomatik JPG formatına çevirir.
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="titleInput">2. Ek Başlık / Not &amp; Eksik Künye Alanları</label>
+    <input id="titleInput" type="text" placeholder="Kitap Başlığı (Örn: 1984, Şeker Portakalı)..." />
+
+    <details style="margin-bottom:12px; background:#0f172a; padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
+      <summary style="cursor:pointer; font-size:0.82rem; color:var(--accent); font-weight:600;">+ Eksik Künye Alanlarını Tamamla (Yazar, Yayıncı, Açıklama, Dil)</summary>
+      <div style="margin-top:10px;">
+        <label for="authorsInput">Yazar(lar)</label>
+        <input id="authorsInput" type="text" placeholder="Örn: George Orwell, Jose Mauro de Vasconcelos..." />
+
+        <div class="row">
+          <div style="flex:1;">
+            <label for="publisherInput">Yayıncı</label>
+            <input id="publisherInput" type="text" placeholder="Örn: Can Yayınları" />
+          </div>
+          <div style="flex:1;">
+            <label for="publishYearInput">Yayın Yılı</label>
+            <input id="publishYearInput" type="text" placeholder="Örn: 2021" />
+          </div>
+          <div style="flex:1;">
+            <label for="languageInput">Dil</label>
+            <input id="languageInput" type="text" placeholder="Örn: tr, en" />
+          </div>
+        </div>
+
+        <label for="descriptionInput">Açıklama / Konu Özeti</label>
+        <textarea id="descriptionInput" rows="2" placeholder="Kitap konusu veya arka kapak yazısı..."></textarea>
+      </div>
+    </details>
+
+    <div class="checks">
+      <label><input id="chkOnline" type="checkbox" checked /> İnternet Künye &amp; JPG Kapak</label>
+      <label><input id="chkLlm" type="checkbox" checked /> Yerel LLM (gemma3:4b)</label>
+    </div>
+
+    <button id="btnSubmit" class="btn-primary" type="button" style="width:100%;">🚀 Analiz Et &amp; Kaydet</button>
+    <div id="statusBox" class="status"></div>
+  </div>
+
+  <div id="resultCard" class="card" style="display:none;">
+    <div class="book-card">
+      <img id="resCover" src="" alt="Kitap Kapağı JPG" />
+      <div class="book-meta">
+        <h3 id="resTitle">-</h3>
+        <div id="resAuthors" style="font-size:0.84rem; color:var(--muted); margin-bottom:6px;"></div>
+        <div id="resPills"></div>
+        <p id="resSummary" style="font-size:0.84rem; margin:8px 0 4px;"></p>
+        <div id="resCoverMeta" style="font-size:0.75rem; color:var(--muted);"></div>
+      </div>
+    </div>
+    <details style="margin-top:10px;">
+      <summary style="cursor:pointer; font-size:0.8rem; color:var(--accent);">Kanonik JSON Çıktısı (Harici Program Entegrasyonu)</summary>
+      <pre id="resJson"></pre>
+    </details>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <strong style="font-size:0.9rem;">Son Kayıtlar (SQLite + JPG)</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btnReprocessLlm" class="btn-warn" type="button" style="flex:0; min-width:auto; padding:5px 10px; font-size:0.78rem;">🤖 LLM ile Yeniden Analiz Et</button>
+        <a id="btnExportCsv" href="/api/v1/export/csv" download="kutuphane_katalog.csv" class="btn-ok" style="flex:0; min-width:auto; padding:5px 10px; font-size:0.78rem; text-decoration:none; display:inline-block;">📊 Excel / CSV İndir</a>
+        <button id="btnRefresh" class="btn-secondary" type="button" style="flex:0; min-width:auto; padding:5px 10px; font-size:0.78rem;">Yenile</button>
+      </div>
+    </div>
+    <div id="recentList" style="font-size:0.84rem; color:var(--muted);">Yükleniyor...</div>
+  </div>
+
+  <canvas id="workCanvas" style="display:none;"></canvas>
+
+  <script>
+    const barcodeInput = document.getElementById("barcodeInput");
+    const titleInput = document.getElementById("titleInput");
+    const authorsInput = document.getElementById("authorsInput");
+    const publisherInput = document.getElementById("publisherInput");
+    const publishYearInput = document.getElementById("publishYearInput");
+    const languageInput = document.getElementById("languageInput");
+    const descriptionInput = document.getElementById("descriptionInput");
+
+    const nativeCameraInput = document.getElementById("nativeCameraInput");
+    const previewImg = document.getElementById("previewImg");
+    const videoEl = document.getElementById("videoEl");
+    const liveActions = document.getElementById("liveActions");
+    const workCanvas = document.getElementById("workCanvas");
+    const statusBox = document.getElementById("statusBox");
+    const healthBadge = document.getElementById("healthBadge");
+
+    let capturedJpgDataUrl = "";
+    let mediaStream = null;
+    let barcodeLoopActive = false;
+
+    function setStatus(type, msg) {
+      statusBox.className = "status " + type;
+      statusBox.textContent = msg;
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        const llmState = data.ollama_online ? "LLM Hazır" : "LLM Kapalı (Yedek Mod)";
+        healthBadge.textContent = "Online • " + llmState;
+      } catch (e) {
+        healthBadge.textContent = "Sunucu Yok";
+      }
+    }
+
+    function fileOrVideoToJpg(source, maxDim = 1200, quality = 0.88) {
+      const w = source.videoWidth || source.naturalWidth || source.width;
+      const h = source.videoHeight || source.naturalHeight || source.height;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      workCanvas.width = Math.max(1, Math.round(w * scale));
+      workCanvas.height = Math.max(1, Math.round(h * scale));
+      const ctx = workCanvas.getContext("2d");
+      ctx.drawImage(source, 0, 0, workCanvas.width, workCanvas.height);
+      return workCanvas.toDataURL("image/jpeg", quality);
+    }
+
+    // Native phone camera capture (works over HTTP on LAN IP without SSL!)
+    nativeCameraInput.addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          capturedJpgDataUrl = fileOrVideoToJpg(img);
+          previewImg.src = capturedJpgDataUrl;
+          previewImg.style.display = "block";
+          setStatus("ok", "Fotoğraf JPG formatına dönüştürüldü ve gönderime hazır.");
+
+          // Try client-side BarcodeDetector on the captured photo if browser supports it
+          if ("BarcodeDetector" in window && !barcodeInput.value.trim()) {
+            try {
+              const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128"] });
+              const codes = await detector.detect(img);
+              if (codes && codes.length > 0) {
+                barcodeInput.value = codes[0].rawValue;
+                setStatus("ok", "Fotoğraftan barkod okundu: " + codes[0].rawValue + " (JPG kapak hazır)");
+              }
+            } catch (_) {}
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function stopLiveCamera() {
+      barcodeLoopActive = false;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      videoEl.style.display = "none";
+      liveActions.style.display = "none";
+    }
+
+    document.getElementById("btnStopCam").addEventListener("click", stopLiveCamera);
+
+    document.getElementById("btnSnapJpg").addEventListener("click", () => {
+      if (!mediaStream) return;
+      capturedJpgDataUrl = fileOrVideoToJpg(videoEl);
+      previewImg.src = capturedJpgDataUrl;
+      previewImg.style.display = "block";
+      setStatus("ok", "Canlı kameradan JPG kapak görüntüsü yakalandı.");
+    });
+
+    document.getElementById("btnLiveCam").addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("warn", "Canlı video akışı için HTTPS/localhost gerekir. HTTP bağlantıda turuncu 'Telefon Kamerası (JPG)' butonunu kullanın.");
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        videoEl.srcObject = mediaStream;
+        await videoEl.play();
+        videoEl.style.display = "block";
+        liveActions.style.display = "flex";
+        setStatus("ok", "Arka kamera açık. Barkodu gösterebilir veya JPG kapak çekebilirsiniz.");
+
+        if ("BarcodeDetector" in window) {
+          const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128"] });
+          barcodeLoopActive = true;
+          const scanTick = async () => {
+            if (!barcodeLoopActive || !mediaStream) return;
+            try {
+              const codes = await detector.detect(videoEl);
+              if (codes && codes.length > 0) {
+                barcodeInput.value = codes[0].rawValue;
+                setStatus("ok", "Canlı barkod yakalandı: " + codes[0].rawValue);
+              }
+            } catch (_) {}
+            setTimeout(scanTick, 450);
+          };
+          scanTick();
+        }
+      } catch (err) {
+        setStatus("warn", "Canlı kamera açılamadı (" + err.message + "). Turuncu 'Telefon Kamerası (JPG)' butonunu kullanın.");
+      }
+    });
+
+    async function submitIngest() {
+      const barcode = barcodeInput.value.trim();
+      const title = titleInput.value.trim();
+      const authors = authorsInput ? authorsInput.value.trim() : "";
+      const publisher = publisherInput ? publisherInput.value.trim() : "";
+      const publish_year = publishYearInput ? publishYearInput.value.trim() : "";
+      const language = languageInput ? languageInput.value.trim() : "";
+      const description = descriptionInput ? descriptionInput.value.trim() : "";
+
+      if (!barcode && !title && !capturedJpgDataUrl) {
+        setStatus("err", "Lütfen bir barkod/ISBN girin, başlık yazın veya telefon kamerasıyla JPG kapak çekin.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSubmit");
+      btn.disabled = true;
+      setStatus("warn", "İşleniyor... (Ön kilit → Künye/JPG → Yerel LLM → Son doğrulama)");
+
+      try {
+        const res = await fetch("/api/v1/ingest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            barcode: barcode,
+            title: title,
+            authors: authors ? authors.split(",").map(s => s.trim()) : undefined,
+            publisher: publisher || undefined,
+            publish_year: publish_year || undefined,
+            language: language || undefined,
+            description: description || undefined,
+            image_base64: capturedJpgDataUrl || undefined,
+            fetch_online: document.getElementById("chkOnline").checked,
+            use_llm: document.getElementById("chkLlm").checked
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          setStatus("err", "Hata: " + (data.error || "Bilinmeyen hata"));
+          btn.disabled = false;
+          return;
+        }
+
+        renderResult(data);
+        setStatus("ok", "Kayıt tamamlandı (" + data.timings.total_sec + " sn) | Kaynak: " + data.book.ai_source);
+        capturedJpgDataUrl = "";
+        previewImg.style.display = "none";
+        nativeCameraInput.value = "";
+        loadRecent();
+      } catch (err) {
+        setStatus("err", "Bağlantı hatası: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderResult(data) {
+      const b = data.book;
+      document.getElementById("resultCard").style.display = "block";
+      document.getElementById("resTitle").textContent = b.title || ("Kayıt: " + b.record_key);
+      document.getElementById("resAuthors").textContent = (b.authors && b.authors.length) ? ("Yazar: " + b.authors.join(", ")) : "Yazar bilgisi yok";
+
+      const missingText = (b.missing_signals && b.missing_signals.length)
+        ? (" (Eksik: " + b.missing_signals.join(", ") + ")")
+        : " (Eksiksiz Künye)";
+
+      const pills = [
+        "ISBN: " + (b.isbn13 || "Yok"),
+        "Dewey: " + b.dewey_code + " (" + b.dewey_label + ")",
+        "Kategori: " + b.category,
+        "Yayıncı: " + (b.publisher || "Bilinmiyor")
+      ];
+      document.getElementById("resPills").innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join("");
+      document.getElementById("resSummary").textContent = (b.summary || []).join(" ") + missingText;
+
+      const coverEl = document.getElementById("resCover");
+      if (b.cover_jpg_url) {
+        coverEl.src = b.cover_jpg_url + "?t=" + Date.now();
+        coverEl.style.display = "block";
+        document.getElementById("resCoverMeta").textContent = "JPG Kapak: " + b.cover_jpg_url + " (" + (data.cover.source || "jpg") + ")";
+      } else {
+        coverEl.style.display = "none";
+        document.getElementById("resCoverMeta").textContent = "JPG Kapak henüz yok (eksik sinyal: COVER_JPG).";
+      }
+      document.getElementById("resJson").textContent = JSON.stringify(data, null, 2);
+    }
+
+    function fillFormFromBook(book) {
+      barcodeInput.value = book.isbn13 || book.barcode_raw || "";
+      titleInput.value = book.title || "";
+      if (authorsInput) authorsInput.value = (book.authors || []).join(", ");
+      if (publisherInput) publisherInput.value = book.publisher || "";
+      if (publishYearInput) publishYearInput.value = book.publish_year || "";
+      if (languageInput) languageInput.value = book.language || "";
+      if (descriptionInput) descriptionInput.value = book.description || "";
+      setStatus("ok", "Seçilen kitabın bilgileri forma dolduruldu. Eksik alanları tamamlayıp 'Analiz Et & Kaydet'e tıklayabilirsiniz.");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadRecent() {
+      const container = document.getElementById("recentList");
+      try {
+        const res = await fetch("/api/v1/books?limit=10");
+        const data = await res.json();
+        if (!data.books || !data.books.length) {
+          container.textContent = "Henüz kayıt yok. İlk barkod veya kapak fotoğrafını gönderin.";
+          return;
+        }
+        window._currentBooks = data.books;
+        container.innerHTML = data.books.map((b, idx) => `
+          <div onclick="fillFormFromBook(window._currentBooks[${idx}])" style="display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #334155; cursor:pointer;" title="Forma doldurmak için tıklayın">
+            ${b.cover_jpg_url ? `<img src="${b.cover_jpg_url}" style="width:40px; height:58px; object-fit:cover; border-radius:4px;" />` : `<div style="width:40px; height:58px; background:#020617; border:1px solid #334155; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:0.65rem;">JPG Yok</div>`}
+            <div style="flex:1; min-width:0;">
+              <div style="color:#f1f5f9; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.title || b.record_key}</div>
+              <div style="font-size:0.75rem; color:#94a3b8;">${b.isbn13 || b.record_key} • Dewey ${b.dewey_code} • ${b.category}</div>
+              ${(b.missing_signals && b.missing_signals.length) ? `<div style="font-size:0.7rem; color:#f59e0b;">Eksik Sinyaller: ${b.missing_signals.join(', ')}</div>` : `<div style="font-size:0.7rem; color:#22c55e;">Eksiksiz Künye ✓</div>`}
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {
+        container.textContent = "Kayıtlar alınamadı.";
+      }
+    }
+
+    async function reprocessLlm() {
+      const btn = document.getElementById("btnReprocessLlm");
+      btn.disabled = true;
+      setStatus("warn", "Mevcut kayıtlar LLM'e (Ollama) gönderiliyor ve yeniden analiz ediliyor...");
+      try {
+        const res = await fetch("/api/v1/reprocess-llm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force_all: true })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          setStatus("ok", `${data.processed_count} kayıt LLM ile başarıyla yeniden analiz edildi.`);
+          loadRecent();
+        } else {
+          setStatus("err", "Hata: " + (data.error || "LLM analizi yapılamadı. Ollama çalışıyor mu?"));
+        }
+      } catch (e) {
+        setStatus("err", "Bağlantı hatası: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("btnSubmit").addEventListener("click", submitIngest);
+    document.getElementById("btnRefresh").addEventListener("click", loadRecent);
+    document.getElementById("btnReprocessLlm").addEventListener("click", reprocessLlm);
+    barcodeInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitIngest(); });
+
+    checkHealth();
+    loadRecent();
+  </script>
+</body>
+</html>

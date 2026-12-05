@@ -1,0 +1,57 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8090,
+    "allow_cors": true
+  },
+  "storage": {
+    "db_path": "data/library.db",
+    "covers_dir": "data/covers"
+  },
+  "ollama": {
+    "url": "http://localhost:11434/api/chat",
+    "model": "gemma3:4b",
+    "timeout_sec": 120,
+    "temperature": 0.0,
+    "api_key": ""
+  },
+  "online_lookup": {
+    "enabled": true,
+    "timeout_sec": 8,
+    "providers": [
+      "openlibrary",
+      "google_books"
+    ]
+  },
+  "dewey_classes": {
+    "000": "Bilgisayar, Bilgi ve Genel Konular",
+    "100": "Felsefe ve Psikoloji",
+    "200": "Din",
+    "300": "Sosyal Bilimler",
+    "400": "Dil",
+    "500": "Doğa Bilimleri ve Matematik",
+    "600": "Teknoloji ve Uygulamalı Bilimler",
+    "700": "Sanat ve Eğlence",
+    "800": "Edebiyat",
+    "900": "Tarih ve Coğrafya"
+  },
+  "canonical_categories": [
+    "FICTION",
+    "NON_FICTION",
+    "ACADEMIC",
+    "TECHNICAL",
+    "REFERENCE",
+    "CHILDREN",
+    "UNKNOWN"
+  ],
+  "canonical_signals": [
+    "ISBN",
+    "TITLE",
+    "AUTHOR",
+    "PUBLISHER",
+    "PUBLISH_YEAR",
+    "DESCRIPTION",
+    "COVER_JPG",
+    "LANGUAGE"
+  ]
+}
