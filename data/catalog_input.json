@@ -1,24 +1,5 @@
 [
   {
-    "barcode": "9789750718533",
-    "title": "1984",
-    "authors": [
-      "George Orwell"
-    ],
-    "publisher": "Can Yayınları",
-    "publish_year": "2019-04-25",
-    "language": "tr"
-  },
-  {
-    "barcode": "9786057856319"
-  },
-  {
-    "barcode": "9786059645966"
-  },
-  {
-    "barcode": "9786257728089"
-  },
-  {
     "barcode": "9789750802942",
     "title": "Kürk Mantolu Madonna",
     "authors": [
@@ -28,5 +9,55 @@
     "publish_year": "2015",
     "language": "tr",
     "description": "Sabahattin Ali başyapıtı. Raif Efendi ile Maria Puder arasındaki unutulmaz ve derin aşk anlatılır."
+  },
+  {
+    "barcode": "9786257728089",
+    "language": "tr"
+  },
+  {
+    "barcode": "9786059645966",
+    "language": "tr",
+    "cover_jpg_path": "data/covers/9786059645966.jpg"
+  },
+  {
+    "barcode": "9786057856319",
+    "language": "tr",
+    "cover_jpg_path": "data/covers/9786057856319.jpg"
+  },
+  {
+    "barcode": "9789750718533",
+    "title": "1984",
+    "authors": [
+      "George Orwell"
+    ],
+    "publisher": "Can Yayınları",
+    "publish_year": "2019-04-25",
+    "language": "tr",
+    "description": "One of the most celebrated classics of the twentieth century, this cautionary tale of a man trapped under the gaze of an authoritarian state is more relevant now than ever before. Winston Smith works in the Ministry of Truth-or Minitrue as it is called in Newspeak-where he alters newspapers and reports to follow the arbitrary dictates of Big Brother's propaganda. Beneath his outward conformity, however, Winston dreams of sharing his treasonable thoughts and breaking through the loneliness in which he lives. Thus, he takes his first dangerous steps, writing a diary of his doubts and then falling in love with a woman of the Party, the beautiful and brave Julia. They know their love is doomed, but Julia says, \"They can make you say anything-anything-but they can't make you believe it.\" But in Oceania, there is no possibility of solidarity, rebellion, or love-and the Party can reach anywhere. \r\n\r\n1984 is one of the greatest political novels of the last century, capable of shaking our conscience with its visionary nature. It is both a denunciation of totalitarianism and a strenuous defense of individual integrity. The entire novel focuses on the contradictions of power, the conflict between the individual and society, and the deceptions of utopia. Never before, in the age of the Internet, has it been so surprisingly relevant.",
+    "cover_jpg_path": "data/covers/9789750718533.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796505408050.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796505309863.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796505268161.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796505238539.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796503712443.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796503570814.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796541452469.jpg"
+  },
+  {
+    "cover_jpg_path": "data/covers/SCAN_1796541504791.jpg"
   }
 ]

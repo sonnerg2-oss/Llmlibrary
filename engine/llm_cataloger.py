@@ -313,22 +313,34 @@ def apply_catalog_post_gate(
         if len(keywords) >= 5:
             break
 
+    def _clean_suggested(val: Any) -> str:
+        s = str(val or "").strip()
+        if s.lower() in {"", "unknown", "none", "null", "n/a", "bilinmiyor", "yok", "-"}:
+            return ""
+        return s
+
     enriched_fields: Dict[str, Any] = {}
     if ai_source == "local_ollama_hybrid":
-        if not str(book_record.get("title") or "").strip() and str(ai_raw.get("suggested_title") or "").strip():
-            enriched_fields["title"] = str(ai_raw["suggested_title"]).strip()
+        s_title = _clean_suggested(ai_raw.get("suggested_title"))
+        if not str(book_record.get("title") or "").strip() and s_title:
+            enriched_fields["title"] = s_title
         if not (book_record.get("authors") or []):
-            s_authors = [str(a).strip() for a in (ai_raw.get("suggested_authors") or []) if str(a).strip()]
+            s_authors = [_clean_suggested(a) for a in (ai_raw.get("suggested_authors") or [])]
+            s_authors = [a for a in s_authors if a]
             if s_authors:
                 enriched_fields["authors"] = s_authors
-        if not str(book_record.get("publisher") or "").strip() and str(ai_raw.get("suggested_publisher") or "").strip():
-            enriched_fields["publisher"] = str(ai_raw["suggested_publisher"]).strip()
-        if not str(book_record.get("publish_year") or "").strip() and str(ai_raw.get("suggested_publish_year") or "").strip():
-            enriched_fields["publish_year"] = str(ai_raw["suggested_publish_year"]).strip()
-        if not str(book_record.get("language") or "").strip() and str(ai_raw.get("suggested_language") or "").strip():
-            enriched_fields["language"] = str(ai_raw["suggested_language"]).strip().lower()[:5]
-        if not str(book_record.get("description") or "").strip() and str(ai_raw.get("suggested_description") or "").strip():
-            enriched_fields["description"] = str(ai_raw["suggested_description"]).strip()
+        s_pub = _clean_suggested(ai_raw.get("suggested_publisher"))
+        if not str(book_record.get("publisher") or "").strip() and s_pub:
+            enriched_fields["publisher"] = s_pub
+        s_year = _clean_suggested(ai_raw.get("suggested_publish_year"))
+        if not str(book_record.get("publish_year") or "").strip() and s_year:
+            enriched_fields["publish_year"] = s_year
+        s_lang = _clean_suggested(ai_raw.get("suggested_language"))
+        if not str(book_record.get("language") or "").strip() and s_lang:
+            enriched_fields["language"] = s_lang.lower()[:5]
+        s_desc = _clean_suggested(ai_raw.get("suggested_description"))
+        if not str(book_record.get("description") or "").strip() and s_desc:
+            enriched_fields["description"] = s_desc
 
     merged_for_signals = {**book_record, **enriched_fields}
     present = detect_present_book_signals(merged_for_signals)

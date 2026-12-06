@@ -6,7 +6,7 @@ import os
 import time
 from typing import Any, Dict, Optional
 
-from engine.cover_store import decode_base64_image, save_cover_jpg
+from engine.cover_store import decode_base64_image, is_valid_jpeg_bytes, save_cover_jpg
 from engine.isbn_utils import normalize_barcode
 from engine.llm_cataloger import analyze_cover_jpg_with_vision, catalog_book_hybrid
 from engine.metadata_fetcher import download_cover_jpg, lookup_isbn_metadata
@@ -35,7 +35,7 @@ def ingest_book_request(
     warnings = []
     timings = {}
 
-    # 1. Decode phone camera JPG if provided
+    # 1. Decode phone camera JPG if provided (or load from cover_jpg_path if passed by batch/CI)
     uploaded_jpg_bytes: Optional[bytes] = None
     if image_b64:
         decoded, img_err = decode_base64_image(image_b64)
@@ -46,6 +46,14 @@ def ingest_book_request(
                 "barcode": barcode_info,
             }
         uploaded_jpg_bytes = decoded
+    elif payload.get("cover_jpg_path"):
+        rel_cov = str(payload["cover_jpg_path"]).strip()
+        cov_candidate = rel_cov if os.path.isabs(rel_cov) else os.path.join(base_dir, rel_cov)
+        if os.path.isfile(cov_candidate):
+            with open(cov_candidate, "rb") as cf:
+                raw_cov = cf.read()
+            if is_valid_jpeg_bytes(raw_cov):
+                uploaded_jpg_bytes = raw_cov
 
     # 2. Optional Vision OCR when photo is provided and barcode/title is missing
     vision_data: Dict[str, Any] = {}
@@ -218,6 +226,28 @@ def reprocess_books_with_llm(
     for b in books:
         if not force_all and b.get("ai_source") == "local_ollama_hybrid":
             continue
+        cov_path = b.get("cover_jpg_path") or ""
+        if cov_path and os.path.isfile(cov_path) and (not b.get("title") or not b.get("isbn13")):
+            with open(cov_path, "rb") as cf:
+                cov_bytes = cf.read()
+            if is_valid_jpeg_bytes(cov_bytes):
+                v_parsed, _, _ = analyze_cover_jpg_with_vision(cov_bytes, config)
+                if v_parsed:
+                    if not b.get("title") and v_parsed.get("title"):
+                        b["title"] = str(v_parsed["title"]).strip()
+                    if not b.get("authors") and v_parsed.get("authors"):
+                        b["authors"] = v_parsed["authors"]
+                    if not b.get("publisher") and v_parsed.get("publisher"):
+                        b["publisher"] = str(v_parsed["publisher"]).strip()
+                    if not b.get("language") and v_parsed.get("language"):
+                        b["language"] = str(v_parsed["language"]).strip()
+                    if not b.get("description") and v_parsed.get("summary_hint"):
+                        b["description"] = str(v_parsed["summary_hint"]).strip()
+                    if not b.get("isbn13") and v_parsed.get("validated_isbn13"):
+                        iso = normalize_barcode(v_parsed["validated_isbn13"])
+                        if iso.get("valid"):
+                            b["isbn13"] = iso.get("isbn13")
+                            b["isbn10"] = iso.get("isbn10")
         catalog_res, elapsed, err = catalog_book_hybrid(b, config=config, use_llm=True)
         if err:
             errors.append(f"{b['record_key']}: {err}")
