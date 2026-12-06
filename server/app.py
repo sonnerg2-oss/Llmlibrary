@@ -169,8 +169,12 @@ class SidecarRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/health":
             ollama_cfg = self.server.config.get("ollama", {})
+            llm_mode = ollama_cfg.get("mode", "github_actions")
             ollama_url = ollama_cfg.get("url", "http://localhost:11434/api/chat")
-            ollama_ok, models = check_ollama_health(ollama_url, timeout=1, api_key=ollama_cfg.get("api_key"))
+            if llm_mode == "github_actions" and os.environ.get("GITHUB_ACTIONS") != "true":
+                ollama_ok, models = False, []
+            else:
+                ollama_ok, models = check_ollama_health(ollama_url, timeout=1, api_key=ollama_cfg.get("api_key"))
             port = self.server.server_address[1]
             lan_ip = get_lan_ip()
             self._send_json(
@@ -178,9 +182,11 @@ class SidecarRequestHandler(BaseHTTPRequestHandler):
                 {
                     "ok": True,
                     "service": "library-sidecar-v1",
+                    "llm_mode": llm_mode,
+                    "github_repo": ollama_cfg.get("github_repo", "sonnerg2-oss/Llmlibrary"),
                     "ollama_online": ollama_ok,
                     "ollama_models": models,
-                    "configured_model": self.server.config.get("ollama", {}).get("model", "gemma3:4b"),
+                    "configured_model": ollama_cfg.get("model", "gemma3:4b"),
                     "mobile_url_sodonetwork": f"http://sodonetwork.com:{port}/mobile",
                     "mobile_url_localhost": f"http://localhost:{port}/mobile",
                     "mobile_url_lan": f"http://{lan_ip}:{port}/mobile",

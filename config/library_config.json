@@ -9,6 +9,8 @@
     "covers_dir": "data/covers"
   },
   "ollama": {
+    "mode": "github_actions",
+    "github_repo": "sonnerg2-oss/Llmlibrary",
     "url": "http://localhost:11434/api/chat",
     "model": "gemma3:4b",
     "timeout_sec": 120,

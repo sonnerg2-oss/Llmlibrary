@@ -114,7 +114,8 @@
 
     <div class="checks">
       <label><input id="chkOnline" type="checkbox" checked /> İnternet Künye &amp; JPG Kapak</label>
-      <label><input id="chkLlm" type="checkbox" checked /> Yerel LLM (gemma3:4b)</label>
+      <label><input id="chkLlm" type="checkbox" checked /> GitHub Actions LLM (gemma3:4b)</label>
+      <label><input id="chkAutoSubmit" type="checkbox" checked /> Barkod Yakalanınca Otomatik Kaydet</label>
     </div>
 
     <button id="btnSubmit" class="btn-primary" type="button" style="width:100%;">🚀 Analiz Et &amp; Kaydet</button>
@@ -172,6 +173,99 @@
     let capturedJpgDataUrl = "";
     let mediaStream = null;
     let barcodeLoopActive = false;
+    let isSubmitting = false;
+    let lastAutoBarcode = "";
+    let zxingReaderPromise = null;
+    let audioCtx = null;
+    let currentLlmMode = "github_actions";
+    let currentOllamaOnline = false;
+
+    function unlockAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (_) {}
+    }
+
+    function playBarcodeBeep() {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1250, now);
+        osc.frequency.setValueAtTime(1650, now + 0.055);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+        if (navigator.vibrate) navigator.vibrate(60);
+      } catch (_) {}
+    }
+
+    function ensureZxingReader() {
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        return Promise.resolve(new window.ZXing.BrowserMultiFormatReader());
+      }
+      if (zxingReaderPromise) return zxingReaderPromise;
+      zxingReaderPromise = new Promise((resolve) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+        script.async = true;
+        const timer = setTimeout(() => resolve(null), 4000);
+        script.onload = () => {
+          clearTimeout(timer);
+          if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+            resolve(new window.ZXing.BrowserMultiFormatReader());
+          } else {
+            resolve(null);
+          }
+        };
+        script.onerror = () => {
+          clearTimeout(timer);
+          resolve(null);
+        };
+        document.head.appendChild(script);
+      });
+      return zxingReaderPromise;
+    }
+
+    async function decodeBarcodeFromSource(source) {
+      // Tier 1: Native BarcodeDetector (Chromium Android / Desktop)
+      if ("BarcodeDetector" in window) {
+        try {
+          const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"] });
+          const codes = await detector.detect(source);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            return { code: codes[0].rawValue.trim(), engine: "BarcodeDetector" };
+          }
+        } catch (_) {}
+      }
+      // Tier 2: Universal ZXing fallback (iOS Safari, Firefox, HTTP photo capture)
+      const reader = await ensureZxingReader();
+      if (!reader) return null;
+      try {
+        let res = null;
+        if (source instanceof HTMLVideoElement) {
+          const dataUrl = fileOrVideoToJpg(source, 960, 0.85);
+          res = await reader.decodeFromImageUrl(dataUrl);
+        } else {
+          res = await reader.decodeFromImageElement(source);
+        }
+        const text = res && typeof res.getText === "function" ? res.getText() : (res && res.text);
+        if (text && text.trim()) {
+          return { code: text.trim(), engine: "ZXing" };
+        }
+      } catch (_) {}
+      return null;
+    }
 
     function setStatus(type, msg) {
       statusBox.className = "status " + type;
@@ -182,7 +276,11 @@
       try {
         const res = await fetch("/health");
         const data = await res.json();
-        const llmState = data.ollama_online ? "LLM Hazır" : "LLM Kapalı (Yedek Mod)";
+        currentLlmMode = data.llm_mode || "github_actions";
+        currentOllamaOnline = Boolean(data.ollama_online);
+        const llmState = currentOllamaOnline
+          ? "LLM Hazır"
+          : (currentLlmMode === "github_actions" ? "GitHub Actions LLM" : "LLM Kapalı (Yedek Mod)");
         healthBadge.textContent = "Online • " + llmState;
       } catch (e) {
         healthBadge.textContent = "Sunucu Yok";
@@ -213,16 +311,20 @@
           previewImg.style.display = "block";
           setStatus("ok", "Fotoğraf JPG formatına dönüştürüldü ve gönderime hazır.");
 
-          // Try client-side BarcodeDetector on the captured photo if browser supports it
-          if ("BarcodeDetector" in window && !barcodeInput.value.trim()) {
-            try {
-              const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128"] });
-              const codes = await detector.detect(img);
-              if (codes && codes.length > 0) {
-                barcodeInput.value = codes[0].rawValue;
-                setStatus("ok", "Fotoğraftan barkod okundu: " + codes[0].rawValue + " (JPG kapak hazır)");
+          // Universal client-side barcode decode (BarcodeDetector -> ZXing fallback for iOS/Firefox/HTTP)
+          if (!barcodeInput.value.trim()) {
+            const decoded = await decodeBarcodeFromSource(img);
+            if (decoded && decoded.code) {
+              barcodeInput.value = decoded.code;
+              playBarcodeBeep();
+              setStatus("ok", `Fotoğraftan barkod okundu (${decoded.engine}): ${decoded.code}`);
+              if (document.getElementById("chkAutoSubmit").checked) {
+                lastAutoBarcode = decoded.code;
+                await submitIngest();
               }
-            } catch (_) {}
+            } else {
+              setStatus("warn", "Fotoğraf JPG olarak hazır. İstemcide barkod çözümlenemedi; 'Analiz Et & Kaydet' ile sunucu Vision OCR (Ollama) deneyebilirsiniz.");
+            }
           }
         };
         img.src = reader.result;
@@ -251,6 +353,7 @@
     });
 
     document.getElementById("btnLiveCam").addEventListener("click", async () => {
+      unlockAudio();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setStatus("warn", "Canlı video akışı için HTTPS/localhost gerekir. HTTP bağlantıda turuncu 'Telefon Kamerası (JPG)' butonunu kullanın.");
         return;
@@ -266,28 +369,33 @@
         liveActions.style.display = "flex";
         setStatus("ok", "Arka kamera açık. Barkodu gösterebilir veya JPG kapak çekebilirsiniz.");
 
-        if ("BarcodeDetector" in window) {
-          const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128"] });
-          barcodeLoopActive = true;
-          const scanTick = async () => {
-            if (!barcodeLoopActive || !mediaStream) return;
-            try {
-              const codes = await detector.detect(videoEl);
-              if (codes && codes.length > 0) {
-                barcodeInput.value = codes[0].rawValue;
-                setStatus("ok", "Canlı barkod yakalandı: " + codes[0].rawValue);
-              }
-            } catch (_) {}
-            setTimeout(scanTick, 450);
-          };
-          scanTick();
-        }
+        barcodeLoopActive = true;
+        const scanTick = async () => {
+          if (!barcodeLoopActive || !mediaStream) return;
+          const decoded = await decodeBarcodeFromSource(videoEl);
+          if (decoded && decoded.code && decoded.code !== lastAutoBarcode) {
+            lastAutoBarcode = decoded.code;
+            barcodeInput.value = decoded.code;
+            playBarcodeBeep();
+            setStatus("ok", `Canlı barkod yakalandı (${decoded.engine}): ${decoded.code}`);
+            if (document.getElementById("chkAutoSubmit").checked) {
+              stopLiveCamera();
+              await submitIngest();
+              return;
+            }
+          }
+          if (barcodeLoopActive) {
+            setTimeout(scanTick, 550);
+          }
+        };
+        scanTick();
       } catch (err) {
         setStatus("warn", "Canlı kamera açılamadı (" + err.message + "). Turuncu 'Telefon Kamerası (JPG)' butonunu kullanın.");
       }
     });
 
     async function submitIngest() {
+      if (isSubmitting) return;
       const barcode = barcodeInput.value.trim();
       const title = titleInput.value.trim();
       const authors = authorsInput ? authorsInput.value.trim() : "";
@@ -302,6 +410,7 @@
       }
 
       const btn = document.getElementById("btnSubmit");
+      isSubmitting = true;
       btn.disabled = true;
       setStatus("warn", "İşleniyor... (Ön kilit → Künye/JPG → Yerel LLM → Son doğrulama)");
 
@@ -338,6 +447,7 @@
       } catch (err) {
         setStatus("err", "Bağlantı hatası: " + err.message);
       } finally {
+        isSubmitting = false;
         btn.disabled = false;
       }
     }
@@ -411,6 +521,10 @@
     }
 
     async function reprocessLlm() {
+      if (currentLlmMode === "github_actions" && !currentOllamaOnline) {
+        setStatus("warn", "Bu sistem yalnızca GitHub Actions LLM (gemma3:4b) ile çalışır. Kayıtları GitHub Actions üzerinden işlemek için değişiklikleri push edin veya workflow_dispatch tetikleyin.");
+        return;
+      }
       const btn = document.getElementById("btnReprocessLlm");
       btn.disabled = true;
       setStatus("warn", "Mevcut kayıtlar LLM'e (Ollama) gönderiliyor ve yeniden analiz ediliyor...");
@@ -430,6 +544,7 @@
       } catch (e) {
         setStatus("err", "Bağlantı hatası: " + e.message);
       } finally {
+        isSubmitting = false;
         btn.disabled = false;
       }
     }
@@ -437,7 +552,13 @@
     document.getElementById("btnSubmit").addEventListener("click", submitIngest);
     document.getElementById("btnRefresh").addEventListener("click", loadRecent);
     document.getElementById("btnReprocessLlm").addEventListener("click", reprocessLlm);
-    barcodeInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitIngest(); });
+    nativeCameraInput.addEventListener("click", unlockAudio);
+    barcodeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        if (barcodeInput.value.trim()) playBarcodeBeep();
+        submitIngest();
+      }
+    });
 
     checkHealth();
     loadRecent();

@@ -12,6 +12,16 @@ on:
         required: false
         default: "gemma3:4b"
         type: string
+      barcode:
+        description: "Optional ISBN/Barcode to catalog with live Ollama"
+        required: false
+        default: "9789750718533"
+        type: string
+      title:
+        description: "Optional Book Title"
+        required: false
+        default: "1984"
+        type: string
 
 env:
   OLLAMA_MODELS: /home/runner/.ollama/models
@@ -68,9 +78,16 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -v
 
-      - name: Test CLI Cataloger & Export CSV
+      - name: Test CLI Cataloger, Reprocess LLM & Export CSV
+        env:
+          INPUT_BARCODE: ${{ inputs.barcode || '9789750718533' }}
+          INPUT_TITLE: ${{ inputs.title || '1984' }}
         run: |
-          python3 run_catalog_cli.py --barcode 9789750718533 --title "1984" --use-llm
+          python3 run_catalog_cli.py --barcode "$INPUT_BARCODE" --title "$INPUT_TITLE" --use-llm
+          if [ -f data/catalog_input.json ]; then
+            python3 run_catalog_cli.py --input-json data/catalog_input.json --use-llm
+          fi
+          python3 run_catalog_cli.py --reprocess-llm
           python3 run_catalog_cli.py --export-csv kutuphane_katalog_ci.csv
 
       - name: Upload Catalog CSV Artifact
