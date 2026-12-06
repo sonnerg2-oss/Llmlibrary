@@ -13,6 +13,28 @@ from engine.cover_store import is_valid_jpeg_bytes
 USER_AGENT = "LibrarySidecar/1.0 (+http://localhost:8090)"
 
 
+_OL_LANG_MAP = {
+    "tur": "tr",
+    "eng": "en",
+    "ger": "de",
+    "deu": "de",
+    "fre": "fr",
+    "fra": "fr",
+    "spa": "es",
+    "ita": "it",
+    "rus": "ru",
+    "ara": "ar",
+}
+
+
+def _extract_text_field(val: Any) -> str:
+    if isinstance(val, dict):
+        return str(val.get("value", "")).strip()
+    if isinstance(val, str):
+        return val.strip()
+    return ""
+
+
 def _http_get(url: str, timeout: int = 8) -> Tuple[Optional[bytes], Optional[str]]:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method="GET")
     try:
@@ -22,6 +44,17 @@ def _http_get(url: str, timeout: int = 8) -> Tuple[Optional[bytes], Optional[str
         return None, f"HTTP {exc.code}"
     except Exception as exc:
         return None, str(exc)
+
+
+def _http_get_json(url: str, timeout: int = 8) -> Optional[Dict[str, Any]]:
+    raw, err = _http_get(url, timeout=timeout)
+    if err or not raw:
+        return None
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
 
 
 def fetch_openlibrary(isbn13: str, timeout: int = 8) -> Optional[Dict[str, Any]]:
@@ -50,13 +83,34 @@ def fetch_openlibrary(isbn13: str, timeout: int = 8) -> Optional[Dict[str, Any]]
     cover = entry.get("cover") or {}
     cover_url = cover.get("large") or cover.get("medium") or f"https://covers.openlibrary.org/b/isbn/{isbn13}-L.jpg?default=false"
 
-    notes = entry.get("notes")
-    if isinstance(notes, dict):
-        description = notes.get("value", "")
-    elif isinstance(notes, str):
-        description = notes
-    else:
+    description = _extract_text_field(entry.get("notes"))
+    if description.lower().startswith("source title:"):
         description = ""
+    language = ""
+
+    # Enrich missing description / language via OpenLibrary Edition & Work endpoints
+    if len(description) < 60 or not language:
+        ed = _http_get_json(f"https://openlibrary.org/isbn/{isbn13}.json", timeout=timeout)
+        if ed:
+            for lang_ref in ed.get("languages") or []:
+                if isinstance(lang_ref, dict) and lang_ref.get("key"):
+                    code = lang_ref["key"].rsplit("/", 1)[-1].lower()
+                    language = _OL_LANG_MAP.get(code, code[:2])
+                    if language:
+                        break
+            ed_desc = _extract_text_field(ed.get("description"))
+            if len(ed_desc) > len(description):
+                description = ed_desc
+            if len(description) < 60 and ed.get("works"):
+                work_key = (ed["works"][0] or {}).get("key", "")
+                if work_key:
+                    wk = _http_get_json(f"https://openlibrary.org{work_key}.json", timeout=timeout)
+                    if wk:
+                        wk_desc = _extract_text_field(wk.get("description"))
+                        if len(wk_desc) > len(description):
+                            description = wk_desc
+                        if not subjects and isinstance(wk.get("subjects"), list):
+                            subjects = [str(s).strip() for s in wk["subjects"][:8] if str(s).strip()]
 
     return {
         "provider": "openlibrary",
@@ -65,7 +119,7 @@ def fetch_openlibrary(isbn13: str, timeout: int = 8) -> Optional[Dict[str, Any]]
         "publisher": publishers[0] if publishers else "",
         "publish_year": str(entry.get("publish_date", "")).strip(),
         "page_count": entry.get("number_of_pages"),
-        "language": "",
+        "language": language,
         "subjects": subjects,
         "description": description.strip(),
         "cover_url": cover_url,
@@ -156,6 +210,10 @@ def lookup_isbn_metadata(isbn13: str, providers: Optional[List[str]] = None, tim
                 merged["subjects"].append(subj)
         if res.get("cover_url") and res["cover_url"] not in merged["cover_urls"]:
             merged["cover_urls"].append(res["cover_url"])
+
+    # Deterministic Turkish ISBN group prefix fallback when language is still missing
+    if not merged["language"] and isbn13.startswith(("978975", "978605", "978625", "979975")):
+        merged["language"] = "tr"
 
     # Always include OpenLibrary direct cover endpoint as fallback candidate
     ol_direct = f"https://covers.openlibrary.org/b/isbn/{isbn13}-L.jpg?default=false"

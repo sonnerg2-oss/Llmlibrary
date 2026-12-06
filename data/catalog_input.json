@@ -1,0 +1,32 @@
+[
+  {
+    "barcode": "9789750718533",
+    "title": "1984",
+    "authors": [
+      "George Orwell"
+    ],
+    "publisher": "Can Yayınları",
+    "publish_year": "2019-04-25",
+    "language": "tr"
+  },
+  {
+    "barcode": "9786057856319"
+  },
+  {
+    "barcode": "9786059645966"
+  },
+  {
+    "barcode": "9786257728089"
+  },
+  {
+    "barcode": "9789750802942",
+    "title": "Kürk Mantolu Madonna",
+    "authors": [
+      "Sabahattin Ali"
+    ],
+    "publisher": "Yapı Kredi Yayınları",
+    "publish_year": "2015",
+    "language": "tr",
+    "description": "Sabahattin Ali başyapıtı. Raif Efendi ile Maria Puder arasındaki unutulmaz ve derin aşk anlatılır."
+  }
+]

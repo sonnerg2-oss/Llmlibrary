@@ -187,33 +187,43 @@ def build_catalog_payload(book_context: Dict[str, Any], config: Dict[str, Any]) 
             "category": {"type": "string", "enum": categories},
             "summary": {"type": "array", "items": {"type": "string"}},
             "keywords": {"type": "array", "items": {"type": "string"}},
+            "suggested_title": {"type": "string"},
+            "suggested_authors": {"type": "array", "items": {"type": "string"}},
+            "suggested_publisher": {"type": "string"},
+            "suggested_publish_year": {"type": "string"},
+            "suggested_language": {"type": "string"},
+            "suggested_description": {"type": "string"},
         },
         "required": ["dewey_code", "category", "summary", "keywords"],
     }
 
     system_prompt = (
-        "You are a deterministic library cataloging assistant. Rely strictly on the provided book metadata; "
-        "never invent facts, ISBNs, or plot details not supported by the input.\n"
+        "You are a deterministic library cataloging assistant. Rely on the provided book metadata and "
+        "bibliographic knowledge when filling empty fields; never invent ISBNs.\n"
         f"ALLOWED DEWEY TOP-LEVEL CLASSES:\n{dewey_desc}\n"
         "CONSTRAINTS:\n"
         "- summary: 1 to 3 concise factual sentences in Turkish.\n"
         "- keywords: 3 to 5 concise subject tags.\n"
-        "- Choose the exact dewey_code and category from the schema enum."
+        "- Choose the exact dewey_code and category from the schema enum.\n"
+        "- Only fill suggested_* fields for items that are currently Unknown/None/empty in the input (leave empty string/array if already provided or uncertain)."
     )
 
     user_prompt = (
+        f"ISBN-13: {book_context.get('isbn13') or 'None'}\n"
         f"Title: {book_context.get('title') or 'Unknown'}\n"
         f"Authors: {', '.join(book_context.get('authors') or []) or 'Unknown'}\n"
         f"Publisher: {book_context.get('publisher') or 'Unknown'}\n"
+        f"Publish Year: {book_context.get('publish_year') or 'Unknown'}\n"
+        f"Language: {book_context.get('language') or 'Unknown'}\n"
         f"Subjects: {', '.join(book_context.get('subjects') or []) or 'None'}\n"
         f"Description: {book_context.get('description') or 'None'}\n"
-        "Return canonical cataloging JSON."
+        "Return canonical cataloging JSON and fill any missing publication fields."
     )
 
     return {
         "model": ollama_cfg.get("model", "gemma3:4b"),
         "stream": False,
-        "options": {"temperature": float(ollama_cfg.get("temperature", 0.0)), "num_predict": 320},
+        "options": {"temperature": float(ollama_cfg.get("temperature", 0.0)), "num_predict": 450},
         "format": schema,
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -303,7 +313,25 @@ def apply_catalog_post_gate(
         if len(keywords) >= 5:
             break
 
-    present = detect_present_book_signals(book_record)
+    enriched_fields: Dict[str, Any] = {}
+    if ai_source == "local_ollama_hybrid":
+        if not str(book_record.get("title") or "").strip() and str(ai_raw.get("suggested_title") or "").strip():
+            enriched_fields["title"] = str(ai_raw["suggested_title"]).strip()
+        if not (book_record.get("authors") or []):
+            s_authors = [str(a).strip() for a in (ai_raw.get("suggested_authors") or []) if str(a).strip()]
+            if s_authors:
+                enriched_fields["authors"] = s_authors
+        if not str(book_record.get("publisher") or "").strip() and str(ai_raw.get("suggested_publisher") or "").strip():
+            enriched_fields["publisher"] = str(ai_raw["suggested_publisher"]).strip()
+        if not str(book_record.get("publish_year") or "").strip() and str(ai_raw.get("suggested_publish_year") or "").strip():
+            enriched_fields["publish_year"] = str(ai_raw["suggested_publish_year"]).strip()
+        if not str(book_record.get("language") or "").strip() and str(ai_raw.get("suggested_language") or "").strip():
+            enriched_fields["language"] = str(ai_raw["suggested_language"]).strip().lower()[:5]
+        if not str(book_record.get("description") or "").strip() and str(ai_raw.get("suggested_description") or "").strip():
+            enriched_fields["description"] = str(ai_raw["suggested_description"]).strip()
+
+    merged_for_signals = {**book_record, **enriched_fields}
+    present = detect_present_book_signals(merged_for_signals)
     missing_signals = [sig for sig in all_signals if sig not in present]
 
     return {
@@ -312,6 +340,7 @@ def apply_catalog_post_gate(
         "category": category,
         "summary": summary,
         "keywords": keywords,
+        "enriched_fields": enriched_fields,
         "present_signals": sorted(present),
         "missing_signals": missing_signals,
         "ai_source": ai_source,
@@ -328,6 +357,7 @@ def catalog_book_hybrid(
         str(book_record.get("title") or "").strip()
         or str(book_record.get("description") or "").strip()
         or book_record.get("subjects")
+        or str(book_record.get("isbn13") or "").strip()
     )
 
     if not use_llm or not has_text_anchor:

@@ -19,7 +19,7 @@
   },
   "online_lookup": {
     "enabled": true,
-    "timeout_sec": 8,
+    "timeout_sec": 12,
     "providers": [
       "openlibrary",
       "google_books"

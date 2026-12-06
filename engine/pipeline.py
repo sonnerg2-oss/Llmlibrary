@@ -166,6 +166,9 @@ def ingest_book_request(
     if llm_err:
         warnings.append(f"LLM çevrimdışı/hata, deterministik yedek kullanıldı: {llm_err}")
 
+    if catalog_res.get("enriched_fields"):
+        draft_record.update(catalog_res["enriched_fields"])
+
     draft_record.update(
         {
             "dewey_code": catalog_res["dewey_code"],
@@ -219,6 +222,8 @@ def reprocess_books_with_llm(
         if err:
             errors.append(f"{b['record_key']}: {err}")
             continue
+        if catalog_res.get("enriched_fields"):
+            b.update(catalog_res["enriched_fields"])
         b.update(
             {
                 "dewey_code": catalog_res["dewey_code"],
