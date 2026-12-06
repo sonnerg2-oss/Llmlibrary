@@ -177,15 +177,31 @@ def ingest_book_request(
     if catalog_res.get("enriched_fields"):
         draft_record.update(catalog_res["enriched_fields"])
 
+    # Respect explicit manual index edits (Dewey, Category, Keywords) if valid in config
+    dewey_map = config.get("dewey_classes") or {"000": "Genel"}
+    valid_cats = set(config.get("canonical_categories") or ["UNKNOWN"])
+
+    manual_dewey = str(payload.get("dewey_code") or "").strip()
+    final_dewey = manual_dewey if manual_dewey in dewey_map else catalog_res["dewey_code"]
+    final_dewey_label = dewey_map.get(final_dewey, catalog_res["dewey_label"])
+
+    manual_cat = str(payload.get("category") or "").strip().upper()
+    final_cat = manual_cat if manual_cat in valid_cats else catalog_res["category"]
+
+    manual_kw = payload.get("keywords")
+    if isinstance(manual_kw, str):
+        manual_kw = [k.strip() for k in manual_kw.split(",") if k.strip()]
+    final_keywords = [str(k).strip() for k in manual_kw if str(k).strip()][:8] if manual_kw else catalog_res["keywords"]
+
     draft_record.update(
         {
-            "dewey_code": catalog_res["dewey_code"],
-            "dewey_label": catalog_res["dewey_label"],
-            "category": catalog_res["category"],
+            "dewey_code": final_dewey,
+            "dewey_label": final_dewey_label,
+            "category": final_cat,
             "summary": catalog_res["summary"],
-            "keywords": catalog_res["keywords"],
+            "keywords": final_keywords,
             "missing_signals": catalog_res["missing_signals"],
-            "ai_source": catalog_res["ai_source"],
+            "ai_source": "manual_verified" if (manual_dewey or manual_cat or manual_kw) else catalog_res["ai_source"],
         }
     )
 

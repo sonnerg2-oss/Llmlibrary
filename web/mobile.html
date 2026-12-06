@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kütüphane Sidecar — Telefon Kamera &amp; Barkod</title>
+  <title>Kütüphane Katalog — Kolay Mobil Tarayıcı</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
       --border: #334155;
-      --text: #f1f5f9;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #22c55e;
@@ -17,138 +17,163 @@
       --err: #ef4444;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 680px; margin-inline: auto; }
-    h1 { font-size: 1.25rem; margin: 0 0 6px; display: flex; align-items: center; justify-content: space-between; }
-    .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; background: #0ea5e922; color: var(--accent); border: 1px solid #38bdf855; }
-    .sub { color: var(--muted); font-size: 0.85rem; margin: 0 0 14px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
-    input[type="text"], textarea {
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; max-width: 640px; margin-inline: auto; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+    h1 { font-size: 1.2rem; margin: 0; }
+    .badge { font-size: 0.72rem; padding: 4px 9px; border-radius: 999px; background: #0ea5e922; color: var(--accent); border: 1px solid #38bdf855; white-space: nowrap; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .step-title { font-size: 0.98rem; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #0f172a; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; flex-shrink: 0; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input[type="text"], select, textarea {
       width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 10px 12px; font-size: 1rem; margin-bottom: 10px;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.98rem; margin-bottom: 10px;
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .col { flex: 1; min-width: 120px; }
     button, .btn-label {
-      flex: 1; min-width: 130px; border: none; border-radius: 8px; padding: 11px 14px;
-      font-size: 0.92rem; font-weight: 600; cursor: pointer; text-align: center; display: inline-block;
+      flex: 1; min-width: 130px; border: none; border-radius: 10px; padding: 12px 14px;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer; text-align: center; display: inline-block;
     }
     .btn-primary { background: var(--accent); color: #0f172a; }
-    .btn-secondary { background: #334155; color: var(--text); }
     .btn-ok { background: var(--ok); color: #052e16; }
     .btn-warn { background: var(--warn); color: #1c1917; }
+    .btn-secondary { background: #334155; color: var(--text); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    video { width: 100%; border-radius: 10px; background: #000; max-height: 280px; object-fit: cover; display: none; margin-top: 10px; }
-    #previewImg { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; background: #020617; display: none; margin-top: 10px; border: 1px solid var(--border); }
-    .status { font-size: 0.85rem; padding: 9px 12px; border-radius: 8px; margin-top: 10px; display: none; }
+    video { width: 100%; border-radius: 10px; background: #000; max-height: 250px; object-fit: cover; display: none; margin-top: 10px; }
+    #previewImg { width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; background: #020617; display: none; margin-top: 10px; border: 1px solid var(--border); }
+    .status { font-size: 0.86rem; padding: 10px 12px; border-radius: 10px; margin-top: 10px; display: none; line-height: 1.35; }
     .status.ok { display: block; background: #14532d66; border: 1px solid var(--ok); color: #bbf7d0; }
     .status.warn { display: block; background: #78350f66; border: 1px solid var(--warn); color: #fde68a; }
     .status.err { display: block; background: #7f1d1d66; border: 1px solid var(--err); color: #fecaca; }
-    .book-card { display: flex; gap: 12px; align-items: flex-start; }
-    .book-card img { width: 96px; height: 140px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #020617; flex-shrink: 0; }
-    .book-meta h3 { margin: 0 0 4px; font-size: 1rem; }
-    .pill { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; background: #0f172a; border: 1px solid var(--border); margin: 2px 4px 2px 0; color: var(--accent); }
-    .checks { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 6px 0 12px; flex-wrap: wrap; }
-    .checks label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text); font-weight: 400; }
-    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.74rem; overflow-x: auto; color: #cbd5e1; max-height: 220px; }
-    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .checks { display: flex; gap: 12px; font-size: 0.8rem; color: var(--muted); margin: 4px 0 12px; flex-wrap: wrap; }
+    .checks label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text); font-weight: 500; }
+    .book-item { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .book-item img { width: 44px; height: 62px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+    .book-noimg { width: 44px; height: 62px; background: #020617; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--muted); flex-shrink: 0; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.35; }
   </style>
 </head>
 <body>
-  <h1>
-    <span>📚 Kütüphane Sidecar</span>
+  <header>
+    <h1>📚 Kütüphane Katalog</h1>
     <span id="healthBadge" class="badge">Bağlanıyor...</span>
-  </h1>
-  <p class="sub">Localhost Hibrit Motor • Barkod / ISBN + Telefon Kamerası (JPG)</p>
+  </header>
 
+  <!-- ADIM 1: BARKOD -->
   <div class="card">
-    <label for="barcodeInput">1. Barkod / ISBN-13 / ISBN-10</label>
-    <input id="barcodeInput" type="text" inputmode="numeric" placeholder="Örn: 9789750718533 veya barkod okutun..." />
-
+    <div class="step-title"><span class="step-num">1</span> Barkodu Okut veya Yaz</div>
+    <input id="barcodeInput" type="text" inputmode="numeric" placeholder="Barkod / ISBN (Örn: 9789750718533)" />
     <div class="row">
-      <button id="btnLiveCam" class="btn-secondary" type="button">📷 Canlı Kamera / Barkod</button>
-      <label class="btn-label btn-warn" for="nativeCameraInput">📸 Telefon Kamerası (JPG)</label>
-      <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" style="display:none" />
+      <button id="btnLiveCam" class="btn-primary" type="button">📷 Canlı Barkod Tara</button>
+      <button id="btnLookup" class="btn-secondary" type="button">🔍 Bilgileri Getir</button>
     </div>
-
     <video id="videoEl" playsinline muted></video>
     <div id="liveActions" class="row" style="display:none; margin-top:8px;">
-      <button id="btnSnapJpg" class="btn-ok" type="button">🖼️ Kapağı JPG Olarak Çek</button>
-      <button id="btnStopCam" class="btn-secondary" type="button">⏹️ Kamerayı Kapat</button>
+      <button id="btnSnapJpg" class="btn-ok" type="button">📸 Kapağı Çek</button>
+      <button id="btnStopCam" class="btn-secondary" type="button">⏹️ Kapat</button>
     </div>
-
-    <img id="previewImg" alt="Seçilen JPG kapak önizlemesi" />
-    <div id="camHint" class="hint">
-      Not: HTTP (Wi-Fi yerel IP) üzerinden bağlandıysanız <strong>Telefon Kamerası (JPG)</strong> butonu SSL sertifikası gerekmeden doğrudan telefon kamerasını açar ve görseli otomatik JPG formatına çevirir.
+    <div id="barcodeHint" class="hint">
+      Telefonun interneti varsa kitap bilgisi anında gelir; yoksa sunucu kendi internetiyle otomatik getirir.
     </div>
   </div>
 
+  <!-- ADIM 2: KAPAK FOTOĞRAFI -->
   <div class="card">
-    <label for="titleInput">2. Ek Başlık / Not &amp; Eksik Künye Alanları</label>
-    <input id="titleInput" type="text" placeholder="Kitap Başlığı (Örn: 1984, Şeker Portakalı)..." />
+    <div class="step-title"><span class="step-num">2</span> Kitap Kapağını Çek</div>
+    <div class="row">
+      <label class="btn-label btn-warn" for="nativeCameraInput">📸 Kapak Fotoğrafı Çek (JPG)</label>
+      <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" style="display:none" />
+    </div>
+    <img id="previewImg" alt="Kitap kapağı önizlemesi" />
+    <div class="hint">Fotoğraf otomatik olarak en az veri (JPG) boyutuna küçültülür; barkod varsa buradan da okunur.</div>
+  </div>
 
-    <details style="margin-bottom:12px; background:#0f172a; padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
-      <summary style="cursor:pointer; font-size:0.82rem; color:var(--accent); font-weight:600;">+ Eksik Künye Alanlarını Tamamla (Yazar, Yayıncı, Açıklama, Dil)</summary>
-      <div style="margin-top:10px;">
-        <label for="authorsInput">Yazar(lar)</label>
-        <input id="authorsInput" type="text" placeholder="Örn: George Orwell, Jose Mauro de Vasconcelos..." />
+  <!-- ADIM 3: KONTROL ET, ELLE DÜZELT & KAYDET -->
+  <div class="card">
+    <div class="step-title"><span class="step-num">3</span> Kontrol Et, Düzelt &amp; Kaydet</div>
 
-        <div class="row">
-          <div style="flex:1;">
-            <label for="publisherInput">Yayıncı</label>
-            <input id="publisherInput" type="text" placeholder="Örn: Can Yayınları" />
-          </div>
-          <div style="flex:1;">
-            <label for="publishYearInput">Yayın Yılı</label>
-            <input id="publishYearInput" type="text" placeholder="Örn: 2021" />
-          </div>
-          <div style="flex:1;">
-            <label for="languageInput">Dil</label>
-            <input id="languageInput" type="text" placeholder="Örn: tr, en" />
-          </div>
-        </div>
+    <label for="titleInput">Kitap Adı</label>
+    <input id="titleInput" type="text" placeholder="Örn: 1984, Küçük Prens..." />
 
-        <label for="descriptionInput">Açıklama / Konu Özeti</label>
-        <textarea id="descriptionInput" rows="2" placeholder="Kitap konusu veya arka kapak yazısı..."></textarea>
+    <label for="authorsInput">Yazar(lar)</label>
+    <input id="authorsInput" type="text" placeholder="Örn: George Orwell" />
+
+    <div class="row">
+      <div class="col">
+        <label for="publisherInput">Yayıncı</label>
+        <input id="publisherInput" type="text" placeholder="Örn: Can Yayınları" />
       </div>
-    </details>
-
-    <div class="checks">
-      <label><input id="chkOnline" type="checkbox" checked /> İnternet Künye &amp; JPG Kapak</label>
-      <label><input id="chkLlm" type="checkbox" checked /> GitHub Actions LLM (gemma3:4b)</label>
-      <label><input id="chkAutoSubmit" type="checkbox" checked /> Barkod Yakalanınca Otomatik Kaydet</label>
+      <div class="col" style="max-width:130px;">
+        <label for="publishYearInput">Yayın Yılı</label>
+        <input id="publishYearInput" type="text" placeholder="2024" />
+      </div>
+      <div class="col" style="max-width:85px;">
+        <label for="languageInput">Dil</label>
+        <input id="languageInput" type="text" placeholder="tr" />
+      </div>
     </div>
 
-    <button id="btnSubmit" class="btn-primary" type="button" style="width:100%;">🚀 Analiz Et &amp; Kaydet</button>
+    <div class="row">
+      <div class="col">
+        <label for="deweySelect">Dewey Sınıfı (İndeks)</label>
+        <select id="deweySelect">
+          <option value="">Otomatik (LLM / Kural)</option>
+          <option value="000">000 — Bilgisayar ve Genel</option>
+          <option value="100">100 — Felsefe ve Psikoloji</option>
+          <option value="200">200 — Din</option>
+          <option value="300">300 — Sosyal Bilimler</option>
+          <option value="400">400 — Dil</option>
+          <option value="500">500 — Doğa Bilimleri ve Matematik</option>
+          <option value="600">600 — Teknoloji ve Uygulamalı</option>
+          <option value="700">700 — Sanat ve Eğlence</option>
+          <option value="800">800 — Edebiyat</option>
+          <option value="900">900 — Tarih ve Coğrafya</option>
+        </select>
+      </div>
+      <div class="col">
+        <label for="categorySelect">Kategori</label>
+        <select id="categorySelect">
+          <option value="">Otomatik</option>
+          <option value="FICTION">Edebiyat / Roman (FICTION)</option>
+          <option value="CHILDREN">Çocuk (CHILDREN)</option>
+          <option value="NON_FICTION">Kurgu Dışı (NON_FICTION)</option>
+          <option value="ACADEMIC">Akademik (ACADEMIC)</option>
+          <option value="TECHNICAL">Teknik (TECHNICAL)</option>
+          <option value="REFERENCE">Başvuru (REFERENCE)</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="keywordsInput">Anahtar Kelimeler / İndeks Etiketleri (virgülle ayırın)</label>
+    <input id="keywordsInput" type="text" placeholder="Örn: roman, edebiyat, klasik" />
+
+    <label for="descriptionInput">Açıklama / Konu Özeti</label>
+    <textarea id="descriptionInput" rows="2" placeholder="Kitabın kısa konusu..."></textarea>
+
+    <div class="checks">
+      <label><input id="chkOnline" type="checkbox" checked /> Sunucu İnternetinden Tamamla</label>
+      <label><input id="chkLlm" type="checkbox" checked /> GitHub Actions LLM</label>
+      <label><input id="chkAutoSubmit" type="checkbox" checked /> Barkod Okununca Hemen Getir</label>
+    </div>
+
+    <div class="row">
+      <button id="btnSubmit" class="btn-ok" type="button">✅ Kaydet</button>
+      <button id="btnClear" class="btn-secondary" type="button" style="flex:0.45; min-width:100px;">🆕 Temizle</button>
+    </div>
     <div id="statusBox" class="status"></div>
   </div>
 
-  <div id="resultCard" class="card" style="display:none;">
-    <div class="book-card">
-      <img id="resCover" src="" alt="Kitap Kapağı JPG" />
-      <div class="book-meta">
-        <h3 id="resTitle">-</h3>
-        <div id="resAuthors" style="font-size:0.84rem; color:var(--muted); margin-bottom:6px;"></div>
-        <div id="resPills"></div>
-        <p id="resSummary" style="font-size:0.84rem; margin:8px 0 4px;"></p>
-        <div id="resCoverMeta" style="font-size:0.75rem; color:var(--muted);"></div>
-      </div>
-    </div>
-    <details style="margin-top:10px;">
-      <summary style="cursor:pointer; font-size:0.8rem; color:var(--accent);">Kanonik JSON Çıktısı (Harici Program Entegrasyonu)</summary>
-      <pre id="resJson"></pre>
-    </details>
-  </div>
-
+  <!-- SON KAYITLAR (TEK DOKUNUŞLA DÜZENLE) -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-      <strong style="font-size:0.9rem;">Son Kayıtlar (SQLite + JPG)</strong>
+      <strong style="font-size:0.94rem;">📖 Kayıtlı Kitaplar (Düzenlemek için dokun)</strong>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button id="btnReprocessLlm" class="btn-warn" type="button" style="flex:0; min-width:auto; padding:5px 10px; font-size:0.78rem;">🤖 LLM ile Yeniden Analiz Et</button>
-        <a id="btnExportCsv" href="/api/v1/export/csv" download="kutuphane_katalog.csv" class="btn-ok" style="flex:0; min-width:auto; padding:5px 10px; font-size:0.78rem; text-decoration:none; display:inline-block;">📊 Excel / CSV İndir</a>
-        <button id="btnRefresh" class="btn-secondary" type="button" style="flex:0; min-width:auto; padding:5px 10px; font-size:0.78rem;">Yenile</button>
+        <a id="btnExportCsv" href="/api/v1/export/csv" download="kutuphane_katalog.csv" class="btn-ok" style="flex:0; min-width:auto; padding:6px 10px; font-size:0.78rem; text-decoration:none;">📊 Excel / CSV</a>
+        <button id="btnRefresh" class="btn-secondary" type="button" style="flex:0; min-width:auto; padding:6px 10px; font-size:0.78rem;">Yenile</button>
       </div>
     </div>
-    <div id="recentList" style="font-size:0.84rem; color:var(--muted);">Yükleniyor...</div>
+    <div id="recentList" style="font-size:0.86rem; color:var(--muted);">Yükleniyor...</div>
   </div>
 
   <canvas id="workCanvas" style="display:none;"></canvas>
@@ -160,6 +185,9 @@
     const publisherInput = document.getElementById("publisherInput");
     const publishYearInput = document.getElementById("publishYearInput");
     const languageInput = document.getElementById("languageInput");
+    const deweySelect = document.getElementById("deweySelect");
+    const categorySelect = document.getElementById("categorySelect");
+    const keywordsInput = document.getElementById("keywordsInput");
     const descriptionInput = document.getElementById("descriptionInput");
 
     const nativeCameraInput = document.getElementById("nativeCameraInput");
@@ -177,8 +205,11 @@
     let lastAutoBarcode = "";
     let zxingReaderPromise = null;
     let audioCtx = null;
-    let currentLlmMode = "github_actions";
-    let currentOllamaOnline = false;
+
+    function setStatus(type, msg) {
+      statusBox.className = "status " + type;
+      statusBox.textContent = msg;
+    }
 
     function unlockAudio() {
       try {
@@ -222,23 +253,15 @@
         const timer = setTimeout(() => resolve(null), 4000);
         script.onload = () => {
           clearTimeout(timer);
-          if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-            resolve(new window.ZXing.BrowserMultiFormatReader());
-          } else {
-            resolve(null);
-          }
+          resolve(window.ZXing && window.ZXing.BrowserMultiFormatReader ? new window.ZXing.BrowserMultiFormatReader() : null);
         };
-        script.onerror = () => {
-          clearTimeout(timer);
-          resolve(null);
-        };
+        script.onerror = () => { clearTimeout(timer); resolve(null); };
         document.head.appendChild(script);
       });
       return zxingReaderPromise;
     }
 
     async function decodeBarcodeFromSource(source) {
-      // Tier 1: Native BarcodeDetector (Chromium Android / Desktop)
       if ("BarcodeDetector" in window) {
         try {
           const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"] });
@@ -248,57 +271,88 @@
           }
         } catch (_) {}
       }
-      // Tier 2: Universal ZXing fallback (iOS Safari, Firefox, HTTP photo capture)
       const reader = await ensureZxingReader();
       if (!reader) return null;
       try {
-        let res = null;
-        if (source instanceof HTMLVideoElement) {
-          const dataUrl = fileOrVideoToJpg(source, 960, 0.85);
-          res = await reader.decodeFromImageUrl(dataUrl);
-        } else {
-          res = await reader.decodeFromImageElement(source);
-        }
+        const res = (source instanceof HTMLVideoElement)
+          ? await reader.decodeFromImageUrl(fileOrVideoToJpg(source, 896, 0.72))
+          : await reader.decodeFromImageElement(source);
         const text = res && typeof res.getText === "function" ? res.getText() : (res && res.text);
-        if (text && text.trim()) {
-          return { code: text.trim(), engine: "ZXing" };
-        }
+        if (text && text.trim()) return { code: text.trim(), engine: "ZXing" };
       } catch (_) {}
       return null;
     }
 
-    function setStatus(type, msg) {
-      statusBox.className = "status " + type;
-      statusBox.textContent = msg;
-    }
-
-    async function checkHealth() {
-      try {
-        const res = await fetch("/health");
-        const data = await res.json();
-        currentLlmMode = data.llm_mode || "github_actions";
-        currentOllamaOnline = Boolean(data.ollama_online);
-        const llmState = currentOllamaOnline
-          ? "LLM Hazır"
-          : (currentLlmMode === "github_actions" ? "GitHub Actions LLM" : "LLM Kapalı (Yedek Mod)");
-        healthBadge.textContent = "Online • " + llmState;
-      } catch (e) {
-        healthBadge.textContent = "Sunucu Yok";
-      }
-    }
-
-    function fileOrVideoToJpg(source, maxDim = 1200, quality = 0.88) {
+    // Optimize JPG for Ollama gemma3:4b Vision (896px max, minimal data <= ~95KB)
+    function fileOrVideoToJpg(source, maxDim = 896, quality = 0.72) {
       const w = source.videoWidth || source.naturalWidth || source.width;
       const h = source.videoHeight || source.naturalHeight || source.height;
       const scale = Math.min(1, maxDim / Math.max(w, h));
       workCanvas.width = Math.max(1, Math.round(w * scale));
       workCanvas.height = Math.max(1, Math.round(h * scale));
       const ctx = workCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, workCanvas.width, workCanvas.height);
       ctx.drawImage(source, 0, 0, workCanvas.width, workCanvas.height);
-      return workCanvas.toDataURL("image/jpeg", quality);
+      let out = workCanvas.toDataURL("image/jpeg", quality);
+      if (out.length > 130000 && quality > 0.58) {
+        out = workCanvas.toDataURL("image/jpeg", 0.58);
+      }
+      return out;
     }
 
-    // Native phone camera capture (works over HTTP on LAN IP without SSL!)
+    // Try phone internet first; if offline or not found, server handles lookup automatically
+    async function tryPhoneLookup(rawCode) {
+      const digits = (rawCode || "").replace(/[^0-9Xx]/g, "");
+      if (digits.length !== 10 && digits.length !== 13) return false;
+      if (!navigator.onLine) return false;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3500);
+        const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${digits}&format=json&jscmd=data`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) return false;
+        const data = await res.json();
+        const entry = data[`ISBN:${digits}`];
+        if (!entry) return false;
+        if (!titleInput.value.trim() && entry.title) titleInput.value = entry.title;
+        if (!authorsInput.value.trim() && entry.authors && entry.authors.length) {
+          authorsInput.value = entry.authors.map(a => a.name).filter(Boolean).join(", ");
+        }
+        if (!publisherInput.value.trim() && entry.publishers && entry.publishers.length) {
+          publisherInput.value = entry.publishers[0].name || "";
+        }
+        if (!publishYearInput.value.trim() && entry.publish_date) {
+          publishYearInput.value = entry.publish_date;
+        }
+        if (!languageInput.value.trim() && /^(978975|978605|978625)/.test(digits)) {
+          languageInput.value = "tr";
+        }
+        if (!capturedJpgDataUrl && entry.cover && (entry.cover.large || entry.cover.medium)) {
+          previewImg.src = entry.cover.large || entry.cover.medium;
+          previewImg.style.display = "block";
+        }
+        setStatus("ok", "Telefon internetinden kitap bilgisi getirildi! Kontrol edip Kaydet'e basın.");
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function handleBarcodeDetected(code, sourceLabel) {
+      barcodeInput.value = code;
+      playBarcodeBeep();
+      setStatus("ok", `Barkod okundu (${sourceLabel}): ${code} — Bilgiler getiriliyor...`);
+      const foundOnPhone = await tryPhoneLookup(code);
+      if (document.getElementById("chkAutoSubmit").checked) {
+        if (!foundOnPhone) {
+          setStatus("warn", "Telefon internetinde bulunamadı; sunucu internetiyle getiriliyor...");
+        }
+        await submitIngest();
+      }
+    }
+
+    nativeCameraInput.addEventListener("click", unlockAudio);
     nativeCameraInput.addEventListener("change", (ev) => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
@@ -309,21 +363,12 @@
           capturedJpgDataUrl = fileOrVideoToJpg(img);
           previewImg.src = capturedJpgDataUrl;
           previewImg.style.display = "block";
-          setStatus("ok", "Fotoğraf JPG formatına dönüştürüldü ve gönderime hazır.");
-
-          // Universal client-side barcode decode (BarcodeDetector -> ZXing fallback for iOS/Firefox/HTTP)
+          setStatus("ok", "Kapak fotoğrafı hazır (JPG).");
           if (!barcodeInput.value.trim()) {
             const decoded = await decodeBarcodeFromSource(img);
             if (decoded && decoded.code) {
-              barcodeInput.value = decoded.code;
-              playBarcodeBeep();
-              setStatus("ok", `Fotoğraftan barkod okundu (${decoded.engine}): ${decoded.code}`);
-              if (document.getElementById("chkAutoSubmit").checked) {
-                lastAutoBarcode = decoded.code;
-                await submitIngest();
-              }
-            } else {
-              setStatus("warn", "Fotoğraf JPG olarak hazır. İstemcide barkod çözümlenemedi; 'Analiz Et & Kaydet' ile sunucu Vision OCR (Ollama) deneyebilirsiniz.");
+              lastAutoBarcode = decoded.code;
+              await handleBarcodeDetected(decoded.code, decoded.engine);
             }
           }
         };
@@ -343,31 +388,27 @@
     }
 
     document.getElementById("btnStopCam").addEventListener("click", stopLiveCamera);
-
     document.getElementById("btnSnapJpg").addEventListener("click", () => {
       if (!mediaStream) return;
       capturedJpgDataUrl = fileOrVideoToJpg(videoEl);
       previewImg.src = capturedJpgDataUrl;
       previewImg.style.display = "block";
-      setStatus("ok", "Canlı kameradan JPG kapak görüntüsü yakalandı.");
+      setStatus("ok", "Kitap kapağı çekildi (JPG).");
     });
 
     document.getElementById("btnLiveCam").addEventListener("click", async () => {
       unlockAudio();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setStatus("warn", "Canlı video akışı için HTTPS/localhost gerekir. HTTP bağlantıda turuncu 'Telefon Kamerası (JPG)' butonunu kullanın.");
+        setStatus("warn", "Canlı kamera için HTTPS gerekir. HTTP bağlantıda 2. Adım'daki 'Kapak Fotoğrafı Çek (JPG)' butonunu kullanabilirsiniz.");
         return;
       }
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false
-        });
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
         videoEl.srcObject = mediaStream;
         await videoEl.play();
         videoEl.style.display = "block";
         liveActions.style.display = "flex";
-        setStatus("ok", "Arka kamera açık. Barkodu gösterebilir veya JPG kapak çekebilirsiniz.");
+        setStatus("ok", "Kamera açık — barkodu kameraya tutun.");
 
         barcodeLoopActive = true;
         const scanTick = async () => {
@@ -375,44 +416,79 @@
           const decoded = await decodeBarcodeFromSource(videoEl);
           if (decoded && decoded.code && decoded.code !== lastAutoBarcode) {
             lastAutoBarcode = decoded.code;
-            barcodeInput.value = decoded.code;
-            playBarcodeBeep();
-            setStatus("ok", `Canlı barkod yakalandı (${decoded.engine}): ${decoded.code}`);
-            if (document.getElementById("chkAutoSubmit").checked) {
-              stopLiveCamera();
-              await submitIngest();
-              return;
-            }
+            stopLiveCamera();
+            await handleBarcodeDetected(decoded.code, decoded.engine);
+            return;
           }
-          if (barcodeLoopActive) {
-            setTimeout(scanTick, 550);
-          }
+          if (barcodeLoopActive) setTimeout(scanTick, 550);
         };
         scanTick();
       } catch (err) {
-        setStatus("warn", "Canlı kamera açılamadı (" + err.message + "). Turuncu 'Telefon Kamerası (JPG)' butonunu kullanın.");
+        setStatus("warn", "Kamera açılamadı (" + err.message + "). 2. Adım'dan fotoğraf çekebilirsiniz.");
       }
     });
+
+    document.getElementById("btnLookup").addEventListener("click", async () => {
+      unlockAudio();
+      const code = barcodeInput.value.trim();
+      if (!code) { setStatus("err", "Önce bir barkod numarası girin."); return; }
+      setStatus("warn", "Kitap bilgileri aranıyor...");
+      const ok = await tryPhoneLookup(code);
+      if (!ok) await submitIngest();
+    });
+
+    function clearForm() {
+      barcodeInput.value = "";
+      titleInput.value = "";
+      authorsInput.value = "";
+      publisherInput.value = "";
+      publishYearInput.value = "";
+      languageInput.value = "";
+      deweySelect.value = "";
+      categorySelect.value = "";
+      keywordsInput.value = "";
+      descriptionInput.value = "";
+      capturedJpgDataUrl = "";
+      lastAutoBarcode = "";
+      previewImg.style.display = "none";
+      nativeCameraInput.value = "";
+      setStatus("ok", "Yeni kitap için form temizlendi.");
+    }
+
+    function fillFormFromBook(b) {
+      barcodeInput.value = b.isbn13 || b.barcode_raw || "";
+      titleInput.value = b.title || "";
+      authorsInput.value = (b.authors || []).join(", ");
+      publisherInput.value = b.publisher || "";
+      publishYearInput.value = b.publish_year || "";
+      languageInput.value = b.language || "";
+      deweySelect.value = b.dewey_code || "";
+      categorySelect.value = b.category || "";
+      keywordsInput.value = (b.keywords || []).join(", ");
+      descriptionInput.value = b.description || "";
+      if (b.cover_jpg_url) {
+        previewImg.src = b.cover_jpg_url + "?t=" + Date.now();
+        previewImg.style.display = "block";
+      } else {
+        previewImg.style.display = "none";
+      }
+      setStatus("ok", "Kitap bilgileri düzenlemeye hazır. Düzeltip '✅ Kaydet'e basın.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     async function submitIngest() {
       if (isSubmitting) return;
       const barcode = barcodeInput.value.trim();
       const title = titleInput.value.trim();
-      const authors = authorsInput ? authorsInput.value.trim() : "";
-      const publisher = publisherInput ? publisherInput.value.trim() : "";
-      const publish_year = publishYearInput ? publishYearInput.value.trim() : "";
-      const language = languageInput ? languageInput.value.trim() : "";
-      const description = descriptionInput ? descriptionInput.value.trim() : "";
-
       if (!barcode && !title && !capturedJpgDataUrl) {
-        setStatus("err", "Lütfen bir barkod/ISBN girin, başlık yazın veya telefon kamerasıyla JPG kapak çekin.");
+        setStatus("err", "Lütfen önce barkod okutun, kapak fotoğrafı çekin veya kitap adı yazın.");
         return;
       }
 
       const btn = document.getElementById("btnSubmit");
       isSubmitting = true;
       btn.disabled = true;
-      setStatus("warn", "İşleniyor... (Ön kilit → Künye/JPG → Yerel LLM → Son doğrulama)");
+      setStatus("warn", "Sunucuda kaydediliyor ve eksik bilgiler tamamlanıyor...");
 
       try {
         const res = await fetch("/api/v1/ingest", {
@@ -421,11 +497,14 @@
           body: JSON.stringify({
             barcode: barcode,
             title: title,
-            authors: authors ? authors.split(",").map(s => s.trim()) : undefined,
-            publisher: publisher || undefined,
-            publish_year: publish_year || undefined,
-            language: language || undefined,
-            description: description || undefined,
+            authors: authorsInput.value.trim() ? authorsInput.value.split(",").map(s => s.trim()).filter(Boolean) : undefined,
+            publisher: publisherInput.value.trim() || undefined,
+            publish_year: publishYearInput.value.trim() || undefined,
+            language: languageInput.value.trim() || undefined,
+            dewey_code: deweySelect.value || undefined,
+            category: categorySelect.value || undefined,
+            keywords: keywordsInput.value.trim() ? keywordsInput.value.split(",").map(s => s.trim()).filter(Boolean) : undefined,
+            description: descriptionInput.value.trim() || undefined,
             image_base64: capturedJpgDataUrl || undefined,
             fetch_online: document.getElementById("chkOnline").checked,
             use_llm: document.getElementById("chkLlm").checked
@@ -433,130 +512,66 @@
         });
         const data = await res.json();
         if (!data.ok) {
-          setStatus("err", "Hata: " + (data.error || "Bilinmeyen hata"));
-          btn.disabled = false;
+          setStatus("err", "Hata: " + (data.error || "Kayıt yapılamadı"));
           return;
         }
-
-        renderResult(data);
-        setStatus("ok", "Kayıt tamamlandı (" + data.timings.total_sec + " sn) | Kaynak: " + data.book.ai_source);
+        fillFormFromBook(data.book);
         capturedJpgDataUrl = "";
-        previewImg.style.display = "none";
         nativeCameraInput.value = "";
+        setStatus("ok", `✅ Kaydedildi! (${data.book.title || data.book.record_key} • Dewey ${data.book.dewey_code})`);
         loadRecent();
       } catch (err) {
-        setStatus("err", "Bağlantı hatası: " + err.message);
+        setStatus("err", "Sunucuya bağlanılamadı: " + err.message);
       } finally {
         isSubmitting = false;
         btn.disabled = false;
       }
     }
 
-    function renderResult(data) {
-      const b = data.book;
-      document.getElementById("resultCard").style.display = "block";
-      document.getElementById("resTitle").textContent = b.title || ("Kayıt: " + b.record_key);
-      document.getElementById("resAuthors").textContent = (b.authors && b.authors.length) ? ("Yazar: " + b.authors.join(", ")) : "Yazar bilgisi yok";
-
-      const missingText = (b.missing_signals && b.missing_signals.length)
-        ? (" (Eksik: " + b.missing_signals.join(", ") + ")")
-        : " (Eksiksiz Künye)";
-
-      const pills = [
-        "ISBN: " + (b.isbn13 || "Yok"),
-        "Dewey: " + b.dewey_code + " (" + b.dewey_label + ")",
-        "Kategori: " + b.category,
-        "Yayıncı: " + (b.publisher || "Bilinmiyor")
-      ];
-      document.getElementById("resPills").innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join("");
-      document.getElementById("resSummary").textContent = (b.summary || []).join(" ") + missingText;
-
-      const coverEl = document.getElementById("resCover");
-      if (b.cover_jpg_url) {
-        coverEl.src = b.cover_jpg_url + "?t=" + Date.now();
-        coverEl.style.display = "block";
-        document.getElementById("resCoverMeta").textContent = "JPG Kapak: " + b.cover_jpg_url + " (" + (data.cover.source || "jpg") + ")";
-      } else {
-        coverEl.style.display = "none";
-        document.getElementById("resCoverMeta").textContent = "JPG Kapak henüz yok (eksik sinyal: COVER_JPG).";
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        const llmState = data.ollama_online
+          ? "LLM Hazır"
+          : (data.llm_mode === "github_actions" ? "GitHub LLM" : "Hazır");
+        healthBadge.textContent = "Online • " + llmState;
+      } catch (_) {
+        healthBadge.textContent = "Sunucu Yok";
       }
-      document.getElementById("resJson").textContent = JSON.stringify(data, null, 2);
-    }
-
-    function fillFormFromBook(book) {
-      barcodeInput.value = book.isbn13 || book.barcode_raw || "";
-      titleInput.value = book.title || "";
-      if (authorsInput) authorsInput.value = (book.authors || []).join(", ");
-      if (publisherInput) publisherInput.value = book.publisher || "";
-      if (publishYearInput) publishYearInput.value = book.publish_year || "";
-      if (languageInput) languageInput.value = book.language || "";
-      if (descriptionInput) descriptionInput.value = book.description || "";
-      setStatus("ok", "Seçilen kitabın bilgileri forma dolduruldu. Eksik alanları tamamlayıp 'Analiz Et & Kaydet'e tıklayabilirsiniz.");
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function loadRecent() {
       const container = document.getElementById("recentList");
       try {
-        const res = await fetch("/api/v1/books?limit=10");
+        const res = await fetch("/api/v1/books?limit=20");
         const data = await res.json();
         if (!data.books || !data.books.length) {
-          container.textContent = "Henüz kayıt yok. İlk barkod veya kapak fotoğrafını gönderin.";
+          container.textContent = "Henüz kayıtlı kitap yok. 1. Adım'dan ilk kitabı okutun.";
           return;
         }
         window._currentBooks = data.books;
         container.innerHTML = data.books.map((b, idx) => `
-          <div onclick="fillFormFromBook(window._currentBooks[${idx}])" style="display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #334155; cursor:pointer;" title="Forma doldurmak için tıklayın">
-            ${b.cover_jpg_url ? `<img src="${b.cover_jpg_url}" style="width:40px; height:58px; object-fit:cover; border-radius:4px;" />` : `<div style="width:40px; height:58px; background:#020617; border:1px solid #334155; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:0.65rem;">JPG Yok</div>`}
+          <div class="book-item" onclick="fillFormFromBook(window._currentBooks[${idx}])">
+            ${b.cover_jpg_url ? `<img src="${b.cover_jpg_url}" alt="Kapak" />` : `<div class="book-noimg">Kapak Yok</div>`}
             <div style="flex:1; min-width:0;">
-              <div style="color:#f1f5f9; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.title || b.record_key}</div>
-              <div style="font-size:0.75rem; color:#94a3b8;">${b.isbn13 || b.record_key} • Dewey ${b.dewey_code} • ${b.category}</div>
-              ${(b.missing_signals && b.missing_signals.length) ? `<div style="font-size:0.7rem; color:#f59e0b;">Eksik Sinyaller: ${b.missing_signals.join(', ')}</div>` : `<div style="font-size:0.7rem; color:#22c55e;">Eksiksiz Künye ✓</div>`}
+              <div style="color:#f8fafc; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.title || b.record_key}</div>
+              <div style="font-size:0.78rem; color:#94a3b8;">${(b.authors && b.authors.length ? b.authors.join(", ") + " • " : "")}${b.isbn13 || b.record_key}</div>
+              <div style="font-size:0.74rem; color:#38bdf8;">Dewey ${b.dewey_code} • ${b.category}</div>
             </div>
           </div>
         `).join("");
-      } catch (e) {
-        container.textContent = "Kayıtlar alınamadı.";
-      }
-    }
-
-    async function reprocessLlm() {
-      if (currentLlmMode === "github_actions" && !currentOllamaOnline) {
-        setStatus("warn", "Bu sistem yalnızca GitHub Actions LLM (gemma3:4b) ile çalışır. Kayıtları GitHub Actions üzerinden işlemek için değişiklikleri push edin veya workflow_dispatch tetikleyin.");
-        return;
-      }
-      const btn = document.getElementById("btnReprocessLlm");
-      btn.disabled = true;
-      setStatus("warn", "Mevcut kayıtlar LLM'e (Ollama) gönderiliyor ve yeniden analiz ediliyor...");
-      try {
-        const res = await fetch("/api/v1/reprocess-llm", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ force_all: true })
-        });
-        const data = await res.json();
-        if (data.ok) {
-          setStatus("ok", `${data.processed_count} kayıt LLM ile başarıyla yeniden analiz edildi.`);
-          loadRecent();
-        } else {
-          setStatus("err", "Hata: " + (data.error || "LLM analizi yapılamadı. Ollama çalışıyor mu?"));
-        }
-      } catch (e) {
-        setStatus("err", "Bağlantı hatası: " + e.message);
-      } finally {
-        isSubmitting = false;
-        btn.disabled = false;
+      } catch (_) {
+        container.textContent = "Liste yüklenemedi.";
       }
     }
 
     document.getElementById("btnSubmit").addEventListener("click", submitIngest);
+    document.getElementById("btnClear").addEventListener("click", clearForm);
     document.getElementById("btnRefresh").addEventListener("click", loadRecent);
-    document.getElementById("btnReprocessLlm").addEventListener("click", reprocessLlm);
-    nativeCameraInput.addEventListener("click", unlockAudio);
     barcodeInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        if (barcodeInput.value.trim()) playBarcodeBeep();
-        submitIngest();
+      if (e.key === "Enter" && barcodeInput.value.trim()) {
+        handleBarcodeDetected(barcodeInput.value.trim(), "Klavye");
       }
     });
 
